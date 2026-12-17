@@ -5,6 +5,11 @@ Write what you want in plain language ("put all the door blocks on a DOORS layer
 walls", "what's the area of this room?"). Claude looks at the drawing, works out what is there and
 makes the changes. Each change is one undo step, so you can take it back with `U`.
 
+![A fence construction drawing being built live in BricsCAD](docs/fence-build.gif)
+
+*Fence with an underground cable crossing, drawn live through the connector: 739 steps in 44 seconds, with
+hatches, dimensions, leaders, a bill of materials and a title block.*
+
 > **Status: 0.1, early.** Tested live in BricsCAD V26.2 (pl_PL), with the read, draw, edit, LISP, command and undo
 > checks in `server/tests/live_*.py`. The build finds BricsCAD V26 in any language automatically.
 
@@ -38,11 +43,52 @@ The plug-in runs every request on BricsCAD's main thread. Changes to the drawing
 The view repaints after every change. To start every session in live mode, set the environment variable
 `BRICSCAD_MCP_PACE_MS` (for example `150`) for the server. In Claude Desktop, that goes in an `"env"` block in the server's config.
 
-**Example:** [`examples/house_plan.py`](examples/house_plan.py) draws a furnished 3-bedroom house with garage, phase by phase,
-using the same tools Claude uses.
-
 `run_command` and `run_lisp` give Claude every BricsCAD command, so it can also use FILLET, OFFSET, HATCH, ARRAY,
 layouts, plotting, 3D, BIM and Mechanical tools.
+
+### Live mode
+
+Claude can build a drawing so you watch it appear instead of having it show up all at once. It frames the view
+first, builds in a sensible order (walls before doors, structure before labels) and writes a short progress note
+to BricsCAD's command line at each phase, such as `[Claude] Elevation A: bay 3, pickets and rails`. Ask for it
+("draw it slowly so I can watch") or turn it on for every session with `BRICSCAD_MCP_PACE_MS`.
+
+If your BricsCAD layout hides the command line, press `Ctrl+9` to show it, or `F2` for the full history.
+
+## Examples
+
+Both scripts call the bridge with the same tools Claude uses. Open an empty drawing (mm) in BricsCAD and run them
+from the repository folder.
+
+### Construction detail: fence with an underground cable crossing
+
+[`examples/fence_detail.py`](examples/fence_detail.py) draws an A1 sheet at 1:20:
+
+- **Elevation A with section below ground**: four 2.5 m bays, SHS 80×80 posts, 96 pickets, rails, precast plinth
+  boards in steel holders, Ø300 drilled-pier footings 1.0 m deep (below the frost line) on gravel, anchor bars
+- **Cable crossing** between footings 3 and 4: a 400 × 900 trench that keeps 0.90 m clear of each footing, with
+  sand bedding and cover, a Ø110 conduit with a YKY 5×6 cable and warning tape 0.25 m above it
+- **Plan**, **section B-B** along the trench and **detail C** of the trench at 1:10
+- Soil, concrete, gravel and sand hatches, 32 dimensions, levels, leaders, notes, a bill of materials and a title block
+
+![Fence construction drawing](docs/fence-detail.png)
+
+```powershell
+server\.venv\Scripts\python.exe examples\fence_detail.py                  # watchable pace
+server\.venv\Scripts\python.exe examples\fence_detail.py --record frames  # also save PNG frames for a GIF
+```
+
+### Floor plan: furnished house with garage
+
+[`examples/house_plan.py`](examples/house_plan.py) draws a 20 × 12 m single-storey house with 3 bedrooms, a kitchen,
+2 bathrooms, a wardrobe, 2 home offices and a garage. It includes walls, doors with swings, windows, furniture,
+room names with areas and dimensions.
+
+![House floor plan](docs/house-plan.png)
+
+```powershell
+server\.venv\Scripts\python.exe examples\house_plan.py --pace 120
+```
 
 ## Requirements
 
