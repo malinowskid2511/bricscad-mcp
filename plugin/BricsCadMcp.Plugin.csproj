@@ -1,0 +1,53 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    BricsCAD V26 plug-in that exposes the drawing to the bricscad-mcp server over a local named pipe.
+
+    Build:   dotnet build -c Release
+    If BricsCAD is installed somewhere else, pass its folder:
+             dotnet build -c Release -p:BricsCadDir="D:\Apps\BricsCAD V26 en_US"
+    Load in BricsCAD:  NETLOAD  ->  bin\Release\BricsCadMcp.Plugin.dll
+  -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF> <!-- BricsCAD's API references WindowsBase -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <PlatformTarget>x64</PlatformTarget>
+    <AssemblyName>BricsCadMcp.Plugin</AssemblyName>
+    <RootNamespace>BricsCadMcp</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Version>0.1.0</Version>
+  </PropertyGroup>
+
+  <!-- Find BricsCAD V26 in any language (en_US, pl_PL, de_DE ...) unless BricsCadDir is given. -->
+  <PropertyGroup Condition="'$(BricsCadDir)' == '' And Exists('$(ProgramW6432)\Bricsys')">
+    <_BricsCadDirs>$([System.IO.Directory]::GetDirectories('$(ProgramW6432)\Bricsys', 'BricsCAD V26*'))</_BricsCadDirs>
+    <BricsCadDir Condition="'$(_BricsCadDirs)' != ''">$(_BricsCadDirs.Split(';')[0])</BricsCadDir>
+  </PropertyGroup>
+  <PropertyGroup>
+    <BricsCadDir Condition="'$(BricsCadDir)' == ''">C:\Program Files\Bricsys\BricsCAD V26 en_US</BricsCadDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- BricsCAD's managed API. Private=false: never copy these next to the plug-in. -->
+    <Reference Include="BrxMgd">
+      <HintPath>$(BricsCadDir)\BrxMgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="TD_Mgd">
+      <HintPath>$(BricsCadDir)\TD_Mgd.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <Target Name="CheckBricsCad" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(BricsCadDir)\BrxMgd.dll')"
+           Text="BricsCAD API not found in '$(BricsCadDir)'. Install BricsCAD V26 or build with -p:BricsCadDir=&quot;&lt;your BricsCAD folder&gt;&quot;." />
+  </Target>
+
+</Project>

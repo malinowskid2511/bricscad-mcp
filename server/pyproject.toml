@@ -1,0 +1,21 @@
+[project]
+name = "bricscad-mcp"
+version = "0.1.0"
+description = "Open-source MCP server that lets Claude see, understand and edit drawings in BricsCAD."
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["mcp>=1.10,<2"]
+classifiers = [
+    "Operating System :: Microsoft :: Windows",
+    "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+bricscad-mcp = "bricscad_mcp.server:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["bricscad_mcp*"]

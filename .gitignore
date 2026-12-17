@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+*.user
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+server/tests/live_screenshot.png
