@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import os
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -31,6 +32,10 @@ How to work:
    (-LAYER, -INSERT, -HATCH, -PLOT ...), and give every answer the command asks for.
 5. After changing the drawing, check the result (screenshot or list_entities) and tell the user what changed.
 6. If the user's request is ambiguous or would delete or change a lot, describe the plan and ask first.
+7. The user watches BricsCAD while you work. For anything with many steps (a floor plan, a part, a layout):
+   zoom to the area you will work in first, build in a logical order (walls, openings, doors, furniture,
+   labels, dimensions) and call show_message at the start of each phase so they can follow along.
+   If they want to watch it slowly, use set_live_mode.
 """
 
 mcp = FastMCP("bricscad", instructions=INSTRUCTIONS)
@@ -39,8 +44,20 @@ Point = list[float]
 """[x, y] or [x, y, z] in drawing units."""
 
 
+WRITE_TOOLS = {
+    "create_or_update_layer", "draw_line", "draw_polyline", "draw_circle", "draw_arc", "add_text",
+    "add_dimension", "insert_block", "set_properties", "transform_entities", "erase_entities",
+}
+
+# Pause after each change so the user can watch the drawing being built (0 = full speed).
+_pace_seconds = max(0.0, float(os.environ.get("BRICSCAD_MCP_PACE_MS", "0") or 0) / 1000)
+
+
 async def _call(tool: str, **args: Any) -> Any:
-    return await anyio.to_thread.run_sync(lambda: bridge.call(tool, args))
+    result = await anyio.to_thread.run_sync(lambda: bridge.call(tool, args))
+    if _pace_seconds and tool in WRITE_TOOLS:
+        await asyncio.sleep(_pace_seconds)
+    return result
 
 
 async def _wait_for(path: str, timeout: float) -> bool:
@@ -386,6 +403,22 @@ async def undo(steps: int = 1) -> dict:
     finished = await _wait_for(r["done_file"], 30)
     _remove(r["done_file"])
     return {"finished": finished, "undone_steps": steps}
+
+
+@mcp.tool()
+async def show_message(text: str) -> dict:
+    """Show a short progress note in BricsCAD's command line, e.g. "Drawing exterior walls".
+    Use it at the start of each phase of a multi-step job so the user can follow what you are doing."""
+    return await _call("message", text=text)
+
+
+@mcp.tool()
+async def set_live_mode(pace_ms: int = 150) -> dict:
+    """Slow down drawing so the user can watch it being built: pause pace_ms milliseconds after every change.
+    100-300 is good for watching; 0 turns it off (full speed). Stays on for this session."""
+    global _pace_seconds
+    _pace_seconds = max(0, min(int(pace_ms), 5000)) / 1000
+    return {"pace_ms": int(_pace_seconds * 1000)}
 
 
 @mcp.tool()

@@ -60,6 +60,7 @@ namespace BricsCadMcp
             // see
             ["screenshot"] = U(Screen.Capture),
             ["zoom"] = U(Zoom, lockDoc: true),
+            ["message"] = U(Message),
             // change
             ["create_or_update_layer"] = W(CreateOrUpdateLayer),
             ["draw_line"] = W(DrawLine),
@@ -85,14 +86,27 @@ namespace BricsCadMcp
         {
             var doc = App.DocumentManager.MdiActiveDocument
                       ?? throw new InvalidOperationException("No drawing is open in BricsCAD.");
+            object result;
             using (!insideCommand && tool.LockOutsideCommand ? doc.LockDocument() : null)
             using (var tr = doc.Database.TransactionManager.StartTransaction())
             {
                 var ctx = new Ctx { Doc = doc, Db = doc.Database, Ed = doc.Editor, Tr = tr };
-                var result = tool.Run(ctx, a);
+                result = tool.Run(ctx, a);
                 if (tool.Kind == ToolKind.Read) tr.Abort(); else tr.Commit();
-                return result;
             }
+            // Paint every change right away, so the user watches the drawing being built step by step.
+            if (tool.Kind == ToolKind.Write)
+            {
+                try { doc.Editor.UpdateScreen(); } catch { }
+            }
+            return result;
+        }
+
+        static object Message(Ctx c, Args a)
+        {
+            c.Ed.WriteMessage("\n[Claude] " + a.Str("text") + "\n");
+            try { c.Ed.UpdateScreen(); } catch { }
+            return new { shown = true };
         }
 
         public static void EnsureNotBusy()

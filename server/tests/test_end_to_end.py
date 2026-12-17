@@ -10,6 +10,7 @@ import json
 import os
 import sys
 import threading
+import time
 from pathlib import Path
 
 from mcp import ClientSession, StdioServerParameters
@@ -23,7 +24,7 @@ EXPECTED_TOOLS = {
     "ping", "drawing_info", "list_layers", "list_blocks", "list_entities", "get_entities", "get_selection",
     "screenshot", "zoom", "create_or_update_layer", "draw_line", "draw_polyline", "draw_circle", "draw_arc",
     "add_text", "add_dimension", "insert_block", "set_properties", "transform_entities", "erase_entities",
-    "run_command", "run_lisp", "undo",
+    "run_command", "run_lisp", "undo", "show_message", "set_live_mode",
 }
 
 
@@ -65,6 +66,23 @@ async def run(pipe_name: str) -> None:
         r = await s.call_tool("run_lisp", {"expression": "(boom)"})
         assert "bad argument" in json.loads(text_of(r))["error"], text_of(r)
         print("ok  run_lisp value and LISP error")
+
+        r = await s.call_tool("show_message", {"text": "Drawing walls"})
+        assert not r.isError and json.loads(text_of(r))["shown"] is True, text_of(r)
+        print("ok  show_message")
+
+        r = await s.call_tool("set_live_mode", {"pace_ms": 400})
+        assert json.loads(text_of(r))["pace_ms"] == 400, text_of(r)
+        t = time.monotonic()
+        await s.call_tool("draw_line", {"start": [0, 0], "end": [1, 0]})
+        slow = time.monotonic() - t
+        await s.call_tool("drawing_info", {})  # reads are never paced
+        await s.call_tool("set_live_mode", {"pace_ms": 0})
+        t = time.monotonic()
+        await s.call_tool("draw_line", {"start": [0, 0], "end": [1, 0]})
+        fast = time.monotonic() - t
+        assert slow >= 0.4 and fast < 0.3, (slow, fast)
+        print(f"ok  set_live_mode paces changes ({slow:.2f}s at 400 ms, {fast:.2f}s at 0)")
 
         r = await s.call_tool("list_blocks", {})  # unknown to the mock -> error from "BricsCAD"
         assert r.isError and "Unknown tool" in text_of(r), text_of(r)

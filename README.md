@@ -33,6 +33,13 @@ The plug-in runs every request on BricsCAD's main thread. Changes to the drawing
 | See it | `screenshot` (drawing area or whole window), `zoom` |
 | Change it | `create_or_update_layer`, `draw_line`, `draw_polyline`, `draw_circle`, `draw_arc`, `add_text`, `add_dimension`, `insert_block`, `set_properties`, `transform_entities` (move/rotate/scale/mirror, with copy), `erase_entities`, `undo` |
 | Anything else | `run_command` (any BricsCAD command, waits until it finishes), `run_lisp` (any LISP, returns the value) |
+| Watch it being built | `show_message` (progress notes in BricsCAD's command line), `set_live_mode` (pause after every change, e.g. 150 ms, so you can watch it appear) |
+
+The view repaints after every change. To start every session in live mode, set the environment variable
+`BRICSCAD_MCP_PACE_MS` (for example `150`) for the server. In Claude Desktop, that goes in an `"env"` block in the server's config.
+
+**Example:** [`examples/house_plan.py`](examples/house_plan.py) draws a furnished 3-bedroom house with garage, phase by phase,
+using the same tools Claude uses.
 
 `run_command` and `run_lisp` give Claude every BricsCAD command, so it can also use FILLET, OFFSET, HATCH, ARRAY,
 layouts, plotting, 3D, BIM and Mechanical tools.

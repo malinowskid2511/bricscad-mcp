@@ -39,6 +39,8 @@ def answer(tool: str, args: dict) -> dict:
     if tool == "draw_line":
         return {"handle": "2A", "type": "LINE", "layer": args.get("layer", "0"),
                 "start": args["start"], "end": args["end"]}
+    if tool == "message":
+        return {"shown": True}
     if tool == "run_command":
         done = RUNS / "mock-cmd.done"
         done.write_text("done")
